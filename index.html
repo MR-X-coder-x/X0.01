@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d2f36">
+<title>الكمبيوتر المؤقت</title>
+<meta name="claude:search" content="كمبيوتر محاكى داخل المتصفح بسطح مكتب ونوافذ ومفكرة وملفات ومتجر برامج محددة مثل الحاسبة والرسام ومحرر الأكواد. مؤقت افتراضيًا، مع حفظ اختياري مشفر وقفل بكلمة سر. Simulated web desktop.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--wall:#14505a;--bar:#0d2f36;--win:#f3f6f5;--ink:#14262a;--sun:#f2b134;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bar);color-scheme:light}
+*{box-sizing:border-box;font-family:'IBM Plex Sans Arabic',sans-serif}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--wall);color:var(--ink);display:flex;flex-direction:column}
+#desk{flex:1;position:relative;overflow:hidden}
+#icons{display:flex;flex-direction:column;flex-wrap:wrap;gap:8px;padding:10px;height:100%;align-content:flex-start}
+button{cursor:pointer;border:0;border-radius:6px;background:#dfe7e6;color:var(--ink);padding:8px 12px;font-size:15px}
+button:focus-visible{outline:3px solid var(--sun)}
+.ic{background:none;color:#fff;width:80px;font-size:13px}.ic b{display:block;font-size:34px}
+.win{position:absolute;width:min(92%,380px);background:var(--win);border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #0008}
+.head{background:var(--bar);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 10px;touch-action:none;cursor:move}
+.body{padding:10px;max-height:55vh;overflow:auto}
+textarea,input{width:100%;border:1px solid #bbc9c8;border-radius:6px;padding:8px;font-size:16px;background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr;margin-top:8px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #d5dedd}
+#bar{background:var(--bar);color:#fff;display:flex;gap:8px;align-items:center;padding:6px}
+#start{background:var(--sun);font-weight:600}#tasks{flex:1;display:flex;gap:4px;overflow-x:auto}
+#tasks button{white-space:nowrap;font-size:13px}
+#menu{position:absolute;bottom:8px;right:8px;background:var(--win);border-radius:10px;padding:8px;display:none;z-index:9999;box-shadow:0 8px 24px #0008}
+#menu button{display:block;width:170px;margin:4px 0;text-align:right}
+#off{position:fixed;inset:0;background:#000;color:#fff;display:none;place-content:center;text-align:center;z-index:99999;gap:14px;padding:20px}
+body{background:radial-gradient(120% 60% at 80% 100%,#d9903a 0 38%,transparent 39%),radial-gradient(140% 70% at 10% 108%,#a8622f 0 45%,transparent 46%),linear-gradient(#0e2f45,#2b7a78)}
+.ic b{width:58px;height:58px;margin:0 auto 4px;display:grid;place-content:center;font-size:30px;font-weight:400;background:#ffffff2b;border:1px solid #ffffff40;border-radius:16px}
+.ic{text-shadow:0 1px 3px #000a;padding:4px 0}
+.win{border-radius:14px;border:1px solid #ffffff55}.head{padding:8px 12px}.head button{background:#e5604d;color:#fff;padding:2px 10px}
+#bar{padding:8px;border-top:1px solid #ffffff22}
+canvas{width:100%;background:#fff;border:1px solid #bbc9c8;border-radius:8px;touch-action:none}
+.go{display:block;text-align:center;background:var(--sun);color:var(--ink);border-radius:6px;padding:10px;margin-top:8px;text-decoration:none;font-weight:600}
+#menu{max-height:calc(100% - 16px);overflow:auto}
+</style></head><body>
+<div id="desk"><div id="icons"></div><div id="menu"></div></div>
+<div id="bar"><button id="start">ابدأ</button><div id="tasks"></div><span id="clock"></span></div>
+<div id="off"><div>انطفأ الجهاز. أي حاجة مش محفوظة اتمسحت.</div><button onclick="location.reload()">شغّل من جديد</button></div>
+<script>
+let files={'أهلا.txt':'ده جهاز مؤقت. أي حاجة تكتبها هنا بتختفي لما تخرج.'},z=1,open={};
+const $=s=>document.querySelector(s);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+
+function win(id,title,build){
+  $('#menu').style.display='none';
+  if(open[id]) close(id);
+  const body=el('div',{className:'body'});
+  const x=el('button',{textContent:'✕',ariaLabel:'إغلاق',onclick:()=>close(id)});
+  const head=el('div',{className:'head'},el('span',{textContent:title}),x);
+  const w=el('div',{className:'win'},head,body);
+  const n=Object.keys(open).length;
+  w.style.cssText=`top:${12+n*28}px;right:${10+n*10}px`;
+  const front=()=>w.style.zIndex=++z;
+  w.onpointerdown=front;front();
+  head.onpointerdown=e=>{
+    if(e.target===x)return;
+    head.setPointerCapture(e.pointerId);
+    const sx=e.clientX-w.offsetLeft,sy=e.clientY-w.offsetTop,d=$('#desk');
+    head.onpointermove=m=>{
+      w.style.right='auto';
+      w.style.left=Math.max(60-w.offsetWidth,Math.min(d.clientWidth-60,m.clientX-sx))+'px';
+      w.style.top=Math.max(0,Math.min(d.clientHeight-40,m.clientY-sy))+'px';
+    };
+    head.onpointerup=head.onpointercancel=()=>head.onpointermove=null;
+  };
+  const task=el('button',{textContent:title,onclick:front});
+  $('#desk').append(w);$('#tasks').append(task);
+  open[id]={w,task};
+  build(body);
+}
+function close(id){open[id].w.remove();open[id].task.remove();delete open[id]}
+
+function note(name=''){
+  win('note','المفكرة',b=>{
+    const n=el('input',{value:name,placeholder:'اسم الملف',autocomplete:'off'});
+    const t=el('textarea',{rows:8,value:files[name]||'',placeholder:'اكتب هنا'});
+    const s=el('button',{textContent:'احفظ',onclick:()=>{
+      const k=n.value.trim()||'ملف جديد.txt';files[k]=t.value;s.textContent='اتحفظ مؤقتًا';
+      if(open.files)explorer();
+    }});
+    t.oninput=n.oninput=()=>s.textContent='احفظ';
+    b.append(n,t,s);
+  });
+}
+function explorer(){
+  win('files','ملفاتي',b=>{
+    const names=Object.keys(files);
+    if(!names.length)b.append('مفيش ملفات. افتح المفكرة واعمل ملف.');
+    names.forEach(k=>b.append(el('div',{className:'row'},
+      el('button',{textContent:k,onclick:()=>note(k)}),
+      el('button',{textContent:'امسح',onclick:()=>{delete files[k];explorer()}}))));
+  });
+}
+function calc(){
+  win('calc','الآلة الحاسبة',b=>{
+    const out=el('input',{readOnly:true,dir:'ltr',value:'0'}),g=el('div',{className:'grid'});
+    let a=null,op=null,fresh=true;
+    const run=(x,y)=>op==='+'?x+y:op==='−'?x-y:op==='×'?x*y:y?x/y:NaN;
+    '789÷456×123−C0.=+'.split('').forEach(c=>g.append(el('button',{textContent:c,onclick:()=>{
+      if(/[\d.]/.test(c)){
+        if(fresh){out.value=c==='.'?'0.':c;fresh=false}
+        else if(c!=='.'||!out.value.includes('.'))out.value=out.value==='0'&&c!=='.'?c:out.value+c;
+        return;
+      }
+      if(c==='C'){a=op=null;out.value='0';fresh=true;return}
+      if(op&&!fresh){const r=run(a,+out.value);out.value=Number.isFinite(r)?+r.toFixed(8):'خطأ'}
+      a=+out.value||0;op=c==='='?null:c;fresh=true;
+    }})));
+    b.append(out,g);
+  });
+}
+function game(){
+  win('game','صيد النقطة',b=>{
+    let score=0;
+    const info=el('div',{textContent:'اضغط على النقطة. النتيجة: 0'});
+    const area=el('div');area.style.cssText='position:relative;height:220px';
+    const dot=el('button',{ariaLabel:'النقطة'});
+    dot.style.cssText='position:absolute;width:44px;height:44px;border-radius:50%;background:var(--sun);top:80px;left:40%';
+    dot.onclick=()=>{info.textContent='النتيجة: '+(++score);dot.style.left=Math.random()*80+'%';dot.style.top=Math.random()*170+'px'};
+    area.append(dot);b.append(info,area);
+  });
+}
+function paint(){
+  win('paint','الرسام',b=>{
+    const c=el('canvas',{width:340,height:260}),g=c.getContext('2d');
+    const color=el('input',{type:'color',value:'#14505a',ariaLabel:'لون الفرشة'});color.style.height='40px';
+    g.lineWidth=5;g.lineCap='round';let p=null;
+    const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+    const draw=e=>{if(!p)return;const n=at(e);g.strokeStyle=color.value;g.beginPath();g.moveTo(...p);g.lineTo(...n);g.stroke();p=n};
+    c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);p=at(e);draw(e)};
+    c.onpointermove=draw;c.onpointerup=c.onpointercancel=()=>p=null;
+    b.append(c,color,el('button',{textContent:'امسح الرسمة',onclick:()=>g.clearRect(0,0,c.width,c.height)}));
+  });
+}
+function watch(){
+  win('watch','ساعة الإيقاف',b=>{
+    const out=el('h2',{textContent:'0.0',dir:'ltr'});let t=0,id=null;
+    const s=el('button',{textContent:'ابدأ العد',onclick:()=>{
+      if(id){clearInterval(id);id=null;s.textContent='كمّل';return}
+      let last=Date.now();s.textContent='وقّف';
+      id=setInterval(()=>{if(!b.isConnected)return clearInterval(id);const n=Date.now();t+=n-last;last=n;out.textContent=(t/1000).toFixed(1)},100);
+    }});
+    b.append(out,s,el('button',{textContent:'صفّر',onclick:()=>{clearInterval(id);id=null;t=0;out.textContent='0.0';s.textContent='ابدأ العد'}}));
+  });
+}
+function settings(){
+  win('settings','الخلفية',b=>{
+    [['الصحرا',''],['الليل','linear-gradient(#050a1c,#27305e)'],['البحر','linear-gradient(#0b4f6c,#6fc3c9)'],['الغابة','linear-gradient(#0f2e22,#4f7d4a)']]
+      .forEach(([n,v])=>b.append(el('button',{textContent:n,onclick:()=>document.body.style.background=v})));
+  });
+}
+function code(){
+  win('code','محرر الأكواد',b=>{
+    const t=el('textarea',{rows:7,dir:'ltr',maxLength:3000,spellcheck:false,autocomplete:'off',value:"for (let i = 1; i <= 5; i++) {\n  console.log('رقم ' + i);\n}"});
+    const out=el('pre',{dir:'auto'});out.style.cssText='background:#0d2f36;color:#fff;padding:8px;border-radius:6px;min-height:60px;white-space:pre-wrap';
+    let w=null,timer=null;
+    const stop=()=>{clearTimeout(timer);if(w)w.terminate();w=null};
+    const run=el('button',{textContent:'شغّل الكود',onclick:()=>{
+      stop();out.textContent='';
+      const pre="let n=0;const send=postMessage.bind(self);console.log=(...a)=>{if(n++<50)send(a.map(String).join(' ').slice(0,200))};self.fetch=self.XMLHttpRequest=self.WebSocket=self.importScripts=undefined;\n";
+      const url=URL.createObjectURL(new Blob([pre+t.value+'\n;send(null)'],{type:'text/javascript'}));
+      try{w=new Worker(url)}catch(e){out.textContent='التشغيل ممنوع في المتصفح ده.';return}
+      w.onmessage=m=>{if(m.data===null)stop();else out.textContent+=m.data+'\n'};
+      w.onerror=e=>{out.textContent+='خطأ: '+(e.message||'تعذر التشغيل');stop()};
+      timer=setTimeout(()=>{out.textContent+='اتوقف: الكود عدّى 3 ثواني.';stop()},3000);
+    }});
+    b.append(el('small',{textContent:'JavaScript فقط. الحدود: 3000 حرف، 3 ثواني، 50 سطر ناتج.'}),t,run,out);
+  });
+}
+function passgen(){
+  win('pass','كلمات السر',b=>{
+    const set='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%*?';
+    const out=el('input',{readOnly:true,dir:'ltr'});
+    const make=()=>{let s='';const max=256-256%set.length,a=new Uint8Array(1);
+      while(s.length<18){crypto.getRandomValues(a);if(a[0]<max)s+=set[a[0]%set.length]}out.value=s};
+    make();b.append(out,el('button',{textContent:'ولّد كلمة جديدة',onclick:make}));
+  });
+}
+function vault(){
+  win('vault','تشفير النصوص',b=>{
+    const text=el('textarea',{rows:5,placeholder:'النص أو النص المشفر'});
+    const pw=el('input',{type:'password',placeholder:'كلمة السر',autocomplete:'off'});
+    const msg=el('p');
+    const key=async salt=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},
+      await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.value),'PBKDF2',false,['deriveKey']),
+      {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const enc=el('button',{textContent:'شفّر',onclick:async()=>{
+      if(pw.value.length<8||!text.value){msg.textContent='اكتب نص وكلمة سر من 8 حروف على الأقل.';return}
+      const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+      const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(salt),new TextEncoder().encode(text.value)));
+      let s='';[...salt,...iv,...c].forEach(x=>s+=String.fromCharCode(x));text.value=btoa(s);msg.textContent='اتشفر.';
+    }});
+    const dec=el('button',{textContent:'فك التشفير',onclick:async()=>{
+      try{const d=Uint8Array.from(atob(text.value.trim()),x=>x.charCodeAt(0));
+        const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},await key(d.slice(0,16)),d.slice(28));
+        text.value=new TextDecoder().decode(p);msg.textContent='اتفك.';
+      }catch(e){msg.textContent='كلمة السر غلط أو النص مش صحيح.'}
+    }});
+    b.append(text,pw,enc,dec,msg);
+  });
+}
+function linkcheck(){
+  win('link','فحص الروابط',b=>{
+    const q=el('input',{dir:'ltr',placeholder:'https://example.com',autocomplete:'off'}),msg=el('p');
+    const check=el('button',{textContent:'افحص',onclick:()=>{
+      let u;try{u=new URL(q.value.trim())}catch(e){msg.textContent='اكتب الرابط كامل ومعاه https://';return}
+      const w=[];
+      if(u.protocol!=='https:')w.push('مش بيستخدم https');
+      if(u.username)w.push('فيه @ تخفي العنوان الحقيقي');
+      if(/^[\d.]+$/.test(u.hostname)||u.hostname.startsWith('['))w.push('رقم IP بدل اسم الموقع');
+      if(u.hostname.includes('xn--'))w.push('حروف ممكن تقلد موقع تاني');
+      if(u.hostname.split('.').length>4)w.push('نطاقات فرعية كتير');
+      msg.textContent='الموقع: '+u.hostname+' — '+(w.length?'خد بالك: '+w.join('، '):'مفيش علامات واضحة، بس ده مش ضمان إنه آمن.');
+    }});
+    b.append(q,check,msg);
+  });
+}
+function off(){stopped=true;files={};Object.keys(open).forEach(close);installed.clear();mine=[];desktop();$('#menu').style.display='none';$('#off').style.display='grid'}
+
+const core=[['📝','المفكرة',()=>note()],['📁','ملفاتي',explorer],['🛍️','المتجر',store],['🖼️','الخلفية',settings],['⏻','إطفاء',off]];
+const extra=[['🔑','كلمات السر',passgen],['🔐','التشفير',vault],['🛡️','فحص الروابط',linkcheck],['🧮','الحاسبة',calc],['🎨','الرسام',paint],['⏱️','الإيقاف',watch],['💻','الأكواد',code],['🎯','اللعبة',game]];
+const installed=new Set();
+let mine=[],uid=0;
+function runTool(t){
+  win(t.id,t.name,b=>{
+    const f=el('iframe',{title:t.name});
+    f.setAttribute('sandbox','allow-scripts');
+    f.style.cssText='width:100%;height:45vh;border:0;background:#fff';
+    f.srcdoc='<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:"><meta name="viewport" content="width=device-width">'+t.html;
+    b.append(f);
+  });
+}
+function addForm(b){
+  const name=el('input',{placeholder:'اسم الأداة',maxLength:20,autocomplete:'off'});
+  const file=el('input',{type:'file',accept:'.html,.htm,text/html',ariaLabel:'ملف الأداة'});
+  const src=el('textarea',{rows:4,dir:'ltr',placeholder:'أو الصق كود HTML هنا',autocomplete:'off',spellcheck:false});
+  const msg=el('p');
+  file.onchange=async()=>{const f=file.files[0];if(!f)return;
+    if(f.size>200000){msg.textContent='الملف أكبر من 200KB.';return}
+    src.value=await f.text();if(!name.value)name.value=f.name.replace(/\.html?$/i,'').slice(0,20)};
+  const add=el('button',{textContent:'أضف الأداة',onclick:()=>{
+    if(!name.value.trim()||!src.value.trim()){msg.textContent='اكتب الاسم وحط الكود الأول.';return}
+    if(src.value.length>200000){msg.textContent='الكود كبير جدًا.';return}
+    if(mine.length>=5){msg.textContent='الحد الأقصى 5 أدوات.';return}
+    mine.push({id:'u'+(++uid),name:name.value.trim(),html:src.value});desktop();store();
+  }});
+  b.append(el('h3',{textContent:'أضف أداة من عندك'}),name,file,src,add,msg);
+  mine.forEach(t=>b.append(el('div',{className:'row'},el('span',{textContent:'🧩 '+t.name}),
+    el('button',{textContent:'احذف',onclick:()=>{mine=mine.filter(x=>x!==t);if(open[t.id])close(t.id);desktop();store()}}))));
+}
+function desktop(){
+  $('#icons').replaceChildren();$('#menu').replaceChildren();
+  [...core,...extra.filter(a=>installed.has(a[1])),...mine.map(t=>['🧩',t.name,()=>runTool(t)])].forEach(([i,n,f])=>{
+    $('#icons').append(el('button',{className:'ic',onclick:f},el('b',{textContent:i}),n));
+    $('#menu').append(el('button',{textContent:i+' '+n,onclick:f}));
+  });
+}
+function store(){
+  win('store','متجر البرامج',b=>{
+    extra.forEach(([i,n])=>{
+      const on=installed.has(n);
+      b.append(el('div',{className:'row'},el('span',{textContent:i+' '+n}),
+        el('button',{textContent:on?'احذف':'ثبّت',onclick:()=>{
+          if(on){installed.delete(n);const id={'الحاسبة':'calc','الرسام':'paint','الإيقاف':'watch','الأكواد':'code','اللعبة':'game','كلمات السر':'pass','التشفير':'vault','فحص الروابط':'link'}[n];if(open[id])close(id)}
+          else installed.add(n);
+          desktop();store();
+        }})));
+    });
+    addForm(b);
+  });
+}
+desktop();
+$('#start').onclick=()=>{const m=$('#menu');m.style.display=m.style.display==='block'?'none':'block'};
+const tick=()=>$('#clock').textContent=new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+let key=null,salt=null,saving=false,stopped=false,hiddenAt=0,queue=Promise.resolve(),pending=null;
+const K='tpc';
+const b64=a=>{let s='';for(const x of a)s+=String.fromCharCode(x);return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const readBlob=()=>{try{return localStorage.getItem(K)}catch(e){return null}};
+const derive=async(pw,s)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},
+  await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+const open_=async(blob,pw)=>{const d=unb64(blob),s=d.slice(0,16),k=await derive(pw,s);
+  const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.slice(28));
+  return{k,s,data:JSON.parse(new TextDecoder().decode(p))}};
+const badge=el('small');$('#clock').before(badge);
+function persist(){
+  if(!key||stopped)return queue;
+  const data=saving?{save:true,files,installed:[...installed],mine,uid,wall:document.body.style.background}:{save:false};
+  const bytes=new TextEncoder().encode(JSON.stringify(data)),k=key,s=salt;
+  return queue=queue.then(async()=>{
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,bytes));
+    if(k!==key)return;
+    try{localStorage.setItem(K,b64([...s,...iv,...c]));badge.textContent=saving?'● الحفظ شغال':''}
+    catch(e){badge.textContent='⚠ الحفظ فشل'}
+  });
+}
+document.addEventListener('click',()=>{clearTimeout(pending);pending=setTimeout(persist,200)});
+function wipe(){key=null;stopped=true;try{localStorage.removeItem(K)}catch(e){}location.reload()}
+function twice(label,fn){const b=el('button',{textContent:label});let armed=false;
+  b.onclick=()=>{if(armed)return fn();armed=true;b.textContent='دوس تاني للتأكيد'};return b}
+function lock(first){
+  const pw=el('input',{type:'password',placeholder:'كلمة السر',autocomplete:'off'});pw.style.maxWidth='260px';
+  const msg=el('div'),behind=[$('#desk'),$('#bar')];
+  const box=el('div',{id:'lock'},el('div',{textContent:'🔒 التطبيق مقفول'}),pw);
+  box.style.cssText='position:fixed;inset:0;background:#0d2f36;color:#fff;display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;z-index:100000;padding:20px';
+  const go=el('button',{textContent:'افتح',onclick:async()=>{
+    go.disabled=true;
+    try{
+      const r=await open_(readBlob(),pw.value);
+      if(first){key=r.k;salt=r.s;const d=r.data;saving=d.save;
+        if(saving){files=d.files;d.installed.forEach(n=>installed.add(n));mine=d.mine;uid=d.uid;document.body.style.background=d.wall;badge.textContent='● الحفظ شغال';desktop()}}
+      behind.forEach(x=>x.inert=false);box.remove();
+    }catch(e){msg.textContent='كلمة السر غلط.';go.disabled=false}
+  }});
+  pw.onkeydown=e=>{if(e.key==='Enter')go.click()};
+  box.append(go,msg,twice('نسيتها؟ امسح كل المحفوظ',wipe));
+  behind.forEach(x=>x.inert=true);document.body.append(box);
+}
+function security(){
+  win('secure','الأمان والحفظ',b=>{
+    const pw=el('input',{type:'password',placeholder:key?'كلمة سر جديدة':'اختار كلمة سر (8 حروف على الأقل)',autocomplete:'new-password'});
+    const pw2=el('input',{type:'password',placeholder:'أكد كلمة السر',autocomplete:'new-password'});
+    const msg=el('p');
+    b.append(el('p',{textContent:key?'القفل شغال. الحفظ '+(saving?'شغال.':'مقفول.'):'الوضع مؤقت ومن غير قفل.'}),pw,pw2,
+      el('button',{textContent:key?'غيّر كلمة السر':'فعّل القفل',onclick:async()=>{
+        if(pw.value.length<8||pw.value!==pw2.value){msg.textContent='لازم 8 حروف على الأقل والكلمتين زي بعض.';return}
+        const s=crypto.getRandomValues(new Uint8Array(16));key=await derive(pw.value,s);salt=s;await persist();security();
+      }}),msg);
+    if(key){
+      b.append(el('button',{textContent:saving?'وقّف الحفظ وامسح المحفوظ':'شغّل الحفظ على الموبايل',onclick:()=>{saving=!saving;persist().then(security)}}),
+        el('button',{textContent:'صدّر نسخة احتياطية',onclick:async()=>{await persist();
+          const a=el('a',{download:'temp-pc-backup.txt',href:URL.createObjectURL(new Blob([readBlob()]))});a.click()}}),
+        twice('الغي القفل وامسح المحفوظ',()=>{key=null;saving=false;badge.textContent='';try{localStorage.removeItem(K)}catch(e){}security()}));
+    }
+    const file=el('input',{type:'file',accept:'.txt',ariaLabel:'ملف النسخة الاحتياطية'});
+    const old=el('input',{type:'password',placeholder:'كلمة سر النسخة',autocomplete:'off'});
+    b.append(el('h3',{textContent:'استرجاع نسخة (بتستبدل المحفوظ)'}),file,old,
+      el('button',{textContent:'استرجع',onclick:async()=>{
+        try{const t=(await file.files[0].text()).trim();await open_(t,old.value);key=null;await queue;localStorage.setItem(K,t);location.reload()}
+        catch(e){msg.textContent='الملف أو كلمة السر مش صح.'}
+      }}));
+  });
+}
+core.splice(core.length-1,0,['🔒','الأمان',security]);desktop();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();persist()}
+  else if(key&&!stopped&&!$('#lock')&&Date.now()-hiddenAt>30000)lock(false);
+});
+if(readBlob())lock(true);
+tick();setInterval(tick,10000);
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
