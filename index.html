@@ -222,10 +222,56 @@ function linkcheck(){
     b.append(q,check,msg);
   });
 }
+function directory(){
+  win('dir','أدوات الأمان',b=>{
+    b.append(el('p',{textContent:'بتفتح من الموقع الرسمي خارج التطبيق. افحص بس أجهزتك وشبكاتك أو اللي معاك إذن مكتوب بفحصها.'}));
+    [['Have I Been Pwned','هل إيميلك ظهر في تسريب؟','haveibeenpwned.com'],
+     ['VirusTotal','فحص الملفات والروابط (ماترفعش ملفات خاصة)','www.virustotal.com'],
+     ['Bitwarden','مدير كلمات سر','bitwarden.com'],
+     ['KeePassXC','مدير كلمات سر محلي للكمبيوتر','keepassxc.org'],
+     ['Cryptomator','تشفير ملفات السحابة','cryptomator.org'],
+     ['VeraCrypt','تشفير الهارد والفلاشة','veracrypt.io'],
+     ['ClamAV','مضاد فيروسات مفتوح المصدر','www.clamav.net'],
+     ['Wireshark','تحليل حركة الشبكة','www.wireshark.org'],
+     ['Nmap','فحص منافذ شبكتك','nmap.org'],
+     ['ZAP','فحص أمان موقعك','www.zaproxy.org']
+    ].forEach(([n,d,h])=>b.append(el('a',{className:'go',href:'https://'+h,target:'_blank',rel:'noopener noreferrer',textContent:n+' — '+d})));
+  });
+}
+function vm(){
+  win('vm','الأنظمة الوهمية',b=>{
+    let emu=null,watch=null;
+    const msg=el('p',{textContent:'اختار ملف ISO لنظام Linux 32-bit من موبايلك.'});
+    const iso=el('input',{type:'file',accept:'.iso',ariaLabel:'ملف النظام'});
+    const screen=el('div',{dir:'ltr'},el('div'),el('canvas'));
+    screen.style.cssText='background:#000;color:#fff;overflow:auto;margin:8px 0';
+    screen.firstChild.style.cssText='white-space:pre;font:12px/14px monospace';
+    screen.lastChild.style.display='none';
+    const cmd=el('input',{dir:'ltr',placeholder:'اكتب الأمر هنا',autocomplete:'off',autocapitalize:'off',spellcheck:false});
+    const send=el('button',{textContent:'ابعت',onclick:()=>{if(emu){emu.keyboard_send_text(cmd.value+'\n');cmd.value=''}}});
+    cmd.onkeydown=e=>{if(e.key==='Enter')send.click()};
+    const stop=()=>{clearInterval(watch);if(emu){emu.destroy();emu=null}};
+    const boot=()=>{
+      const E=window.V86||window.V86Starter,file=iso.files[0];
+      if(!file){msg.textContent='اختار ملف ISO الأول.';return}
+      stop();
+      emu=new E({wasm_path:'v86.wasm',memory_size:128*1048576,vga_memory_size:8*1048576,screen_container:screen,
+        bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},cdrom:{buffer:file},autostart:true,disable_keyboard:true,disable_mouse:true});
+      msg.textContent='النظام بيشتغل، استنى شوية.';
+      watch=setInterval(()=>{if(!b.isConnected)stop()},500);
+    };
+    const start=el('button',{textContent:'شغّل النظام',onclick:()=>{
+      if(window.V86||window.V86Starter)return boot();
+      const sc=el('script',{src:'libv86.js',onload:boot,onerror:()=>msg.textContent='ملفات المحاكي مش موجودة: libv86.js'});
+      document.head.append(sc);
+    }});
+    b.append(msg,iso,start,el('button',{textContent:'طفّي النظام',onclick:()=>{stop();msg.textContent='النظام اتطفى.'}}),screen,cmd,send);
+  });
+}
 function off(){stopped=true;files={};Object.keys(open).forEach(close);installed.clear();mine=[];desktop();$('#menu').style.display='none';$('#off').style.display='grid'}
 
 const core=[['📝','المفكرة',()=>note()],['📁','ملفاتي',explorer],['🛍️','المتجر',store],['🖼️','الخلفية',settings],['⏻','إطفاء',off]];
-const extra=[['🔑','كلمات السر',passgen],['🔐','التشفير',vault],['🛡️','فحص الروابط',linkcheck],['🧮','الحاسبة',calc],['🎨','الرسام',paint],['⏱️','الإيقاف',watch],['💻','الأكواد',code],['🎯','اللعبة',game]];
+const extra=[['🐧','الأنظمة',vm],['🧰','أدوات الأمان',directory],['🔑','كلمات السر',passgen],['🔐','التشفير',vault],['🛡️','فحص الروابط',linkcheck],['🧮','الحاسبة',calc],['🎨','الرسام',paint],['⏱️','الإيقاف',watch],['💻','الأكواد',code],['🎯','اللعبة',game]];
 const installed=new Set();
 let mine=[],uid=0;
 function runTool(t){
@@ -268,7 +314,7 @@ function store(){
       const on=installed.has(n);
       b.append(el('div',{className:'row'},el('span',{textContent:i+' '+n}),
         el('button',{textContent:on?'احذف':'ثبّت',onclick:()=>{
-          if(on){installed.delete(n);const id={'الحاسبة':'calc','الرسام':'paint','الإيقاف':'watch','الأكواد':'code','اللعبة':'game','كلمات السر':'pass','التشفير':'vault','فحص الروابط':'link'}[n];if(open[id])close(id)}
+          if(on){installed.delete(n);const id={'الحاسبة':'calc','الرسام':'paint','الإيقاف':'watch','الأكواد':'code','اللعبة':'game','الأنظمة':'vm','أدوات الأمان':'dir','كلمات السر':'pass','التشفير':'vault','فحص الروابط':'link'}[n];if(open[id])close(id)}
           else installed.add(n);
           desktop();store();
         }})));
