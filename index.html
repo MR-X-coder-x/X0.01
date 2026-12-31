@@ -256,7 +256,7 @@ function vm(){
       if(!file){msg.textContent='اختار ملف ISO الأول.';return}
       stop();
       emu=new E({wasm_path:'v86.wasm',memory_size:128*1048576,vga_memory_size:8*1048576,screen_container:screen,
-        bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},cdrom:{buffer:file},autostart:true,disable_keyboard:true,disable_mouse:true});
+        bios:{url:'seabios.bin'},vga_bios:{url:'vgabios.bin'},cdrom:{buffer:file},autostart:true,disable_mouse:true});
       msg.textContent='النظام بيشتغل، استنى شوية.';
       watch=setInterval(()=>{if(!b.isConnected)stop()},500);
     };
@@ -265,7 +265,7 @@ function vm(){
       const sc=el('script',{src:'libv86.js',onload:boot,onerror:()=>msg.textContent='ملفات المحاكي مش موجودة: libv86.js'});
       document.head.append(sc);
     }});
-    b.append(msg,iso,start,el('button',{textContent:'طفّي النظام',onclick:()=>{stop();msg.textContent='النظام اتطفى.'}}),screen,cmd,send);
+    b.append(msg,iso,start,el('button',{textContent:'طفّي النظام',onclick:()=>{stop();msg.textContent='النظام اتطفى.'}}),cmd,send,screen);
   });
 }
 function off(){stopped=true;files={};Object.keys(open).forEach(close);installed.clear();mine=[];desktop();$('#menu').style.display='none';$('#off').style.display='grid'}
